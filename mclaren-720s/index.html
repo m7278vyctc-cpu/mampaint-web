@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>McLaren 720S en 3D</title>
+<meta name="claude:search" content="Modelo 3D interactivo de un superdeportivo McLaren 720S hecho con código: gira el coche, cambia el color de pintura, pinzas y llantas, abre las puertas diédricas, el capó y el alerón activo. Vistas por capas: completo, rayos X, sin carrocería, solo motor V8 con pistones animados y chasis Monocage. Cada pieza tiene ficha con descripción y datos técnicos. Estilo estudio oscuro, configurador de coches.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: showroom técnico nocturno, preciso, sin adornos.
+   IDEA: el configurador de un fabricante cruzado con una lámina de despiece.
+   PICTURE: el coche 3D a pantalla casi completa, con capas que se quitan.
+   COLOUR and TYPE: grafito profundo, naranja papaya como único acento; Barlow Condensed + Barlow.
+   LAYOUT: escenario 3D a la izquierda, panel de mando a la derecha; apilado en móvil. */
+:root{color-scheme:dark;--bg:#0c0e11;--pn:#14171c;--ln:#262b33;--ink:#eef0f2;--mu:#9aa3ad;--ac:#ff7a1a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;padding:12px max(2vw,14px);border-bottom:1px solid var(--ln)}
+h1{font:700 clamp(24px,3vw,34px)/1.05 "Barlow Condensed",sans-serif;margin:0;letter-spacing:.01em}
+h1 b{color:var(--ac)}
+header p{margin:0;color:var(--mu);font-size:13px}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 370px;height:calc(100vh - 58px);min-height:560px}
+.stage{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 50% 35%,#2a2e35 0,#15181c 55%,#0b0c0f 100%)}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lb{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;width:24px;height:24px;border-radius:50%;border:1.5px solid #fff;background:rgba(12,14,17,.75);color:#fff;font:600 11px/21px Barlow,sans-serif;text-align:center;cursor:pointer;padding:0}
+.lb:hover,.lb.on{background:var(--ac);border-color:var(--ac)}
+.lb:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.views{position:absolute;top:12px;left:12px;right:12px;display:flex;gap:6px;flex-wrap:wrap}
+.views button,.btn{font:600 14px/1 Barlow,sans-serif;color:var(--ink);background:rgba(20,23,28,.85);border:1px solid var(--ln);border-radius:8px;padding:0 14px;min-height:40px;cursor:pointer}
+.views button[aria-pressed=true],.btn[aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:#111}
+button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.card{position:absolute;left:12px;bottom:12px;width:min(400px,calc(100% - 24px));background:rgba(16,18,22,.94);border:1px solid var(--ln);border-left:3px solid var(--ac);border-radius:10px;padding:14px 16px;max-height:55%;overflow:auto}
+.card h2{font:700 22px/1.1 "Barlow Condensed",sans-serif;margin:0 28px 4px 0}
+.card .cat{color:var(--ac);font-size:13px;font-weight:600}
+.card p{margin:8px 0;font-size:14.5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.chips li{font-size:13px;background:#1f242b;border-radius:6px;padding:3px 8px;white-space:nowrap}
+.x{position:absolute;top:6px;right:6px;width:36px;height:36px;border:0;background:none;color:var(--mu);font-size:22px;cursor:pointer}
+.hint{position:absolute;right:12px;bottom:12px;color:var(--mu);font-size:13px;background:rgba(12,14,17,.6);padding:4px 8px;border-radius:6px}
+#loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--mu);font-size:16px}
+.panel{background:var(--pn);border-left:1px solid var(--ln);overflow:auto;padding:4px 18px 30px}
+.panel h3{font:700 19px/1.1 "Barlow Condensed",sans-serif;margin:22px 0 10px}
+.sw{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.sw button{aspect-ratio:1;border-radius:50%;border:2px solid transparent;cursor:pointer;min-height:44px;box-shadow:inset 0 -6px 10px rgba(0,0,0,.35),inset 0 4px 8px rgba(255,255,255,.25)}
+.sw button[aria-pressed=true]{border-color:#fff;outline:2px solid var(--ac);outline-offset:2px}
+.sw.sm{grid-template-columns:repeat(6,minmax(0,1fr))}
+.cur{color:var(--mu);font-size:13px;margin:6px 0 0}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;margin-top:10px}
+.ctl label{font-size:14px}
+.ctl output{font-variant-numeric:tabular-nums;color:var(--mu);font-size:13px;white-space:nowrap}
+input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--ac);height:28px}
+.parts{list-style:none;margin:0;padding:0}
+.parts .g{color:var(--mu);font-size:13px;margin:14px 0 4px}
+.parts button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-radius:6px;color:var(--ink);font:500 14.5px/1.25 Barlow,sans-serif;padding:8px 6px;min-height:40px;cursor:pointer}
+.parts button:hover{background:#1c2026}
+.parts button.on{background:#2a1c10;color:#ffb37a}
+.parts i{font-style:normal;flex:none;width:24px;height:24px;border-radius:50%;border:1px solid #4a515b;font-size:11px;line-height:22px;text-align:center;color:var(--mu)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td{padding:7px 0;border-bottom:1px solid var(--ln)}
+td+td{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.note{color:var(--mu);font-size:13px;margin-top:16px}
+@media(max-width:900px){.app{display:block;height:auto}.stage{height:64vh;min-height:420px}.panel{border-left:0}.hint{display:none}.card{max-height:48%}}
+@media(max-width:600px){.views button{padding:0 10px;font-size:13px;min-height:38px}.card h2{font-size:19px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header>
+  <h1>McLaren <b>720S</b> · modelo 3D desmontable</h1>
+  <p>Toca cualquier pieza o un número para ver qué es y cómo funciona.</p>
+</header>
+<main class="app">
+  <section class="stage" id="stage" aria-label="Visor 3D del coche">
+    <canvas id="c"></canvas>
+    <div id="labels"></div>
+    <div id="loading">Cargando el visor 3D…</div>
+    <div class="views" id="views" role="group" aria-label="Vista">
+      <button data-v="full" aria-pressed="true">Completo</button>
+      <button data-v="xray" aria-pressed="false">Rayos X</button>
+      <button data-v="bare" aria-pressed="false">Sin carrocería</button>
+      <button data-v="engine" aria-pressed="false">Motor</button>
+      <button data-v="chassis" aria-pressed="false">Chasis</button>
+    </div>
+    <div class="card" id="card" hidden>
+      <button class="x" id="cx" aria-label="Cerrar ficha">×</button>
+      <div class="cat" id="ccat"></div>
+      <h2 id="cn"></h2>
+      <p id="cd"></p>
+      <ul class="chips" id="cs"></ul>
+    </div>
+    <div class="hint">Arrastra para girar · rueda o pellizco para zoom · clic derecho para desplazar</div>
+  </section>
+
+  <aside class="panel">
+    <h3>Color de carrocería</h3>
+    <div class="sw" id="paint"></div>
+    <p class="cur" id="pname"></p>
+    <div class="row" id="finish" role="group" aria-label="Acabado">
+      <button class="btn" data-f="metal" aria-pressed="true">Metalizado</button>
+      <button class="btn" data-f="gloss" aria-pressed="false">Sólido brillo</button>
+      <button class="btn" data-f="satin" aria-pressed="false">Satinado</button>
+    </div>
+
+    <h3>Pinzas de freno</h3>
+    <div class="sw sm" id="cal"></div>
+    <h3>Llantas</h3>
+    <div class="row" id="rims"></div>
+
+    <h3>Partes móviles</h3>
+    <div class="row">
+      <button class="btn" id="bDoor" aria-pressed="false">Puertas</button>
+      <button class="btn" id="bHood" aria-pressed="false">Capó</button>
+      <button class="btn" id="bDisp" aria-pressed="false">Pantalla plegable</button>
+      <button class="btn" id="bLab" aria-pressed="true">Números</button>
+    </div>
+    <div class="row" id="wing" role="group" aria-label="Alerón">
+      <button class="btn" data-w="0" aria-pressed="true">Alerón plegado</button>
+      <button class="btn" data-w="1" aria-pressed="false">Elevado</button>
+      <button class="btn" data-w="2" aria-pressed="false">Aerofreno</button>
+    </div>
+    <div class="ctl">
+      <label for="steer">Dirección</label><output id="oSteer">0°</output>
+      <input type="range" id="steer" min="-30" max="30" value="0">
+    </div>
+    <div class="ctl">
+      <label for="spd">Ruedas girando (velocidad)</label><output id="oSpd">0 km/h</output>
+      <input type="range" id="spd" min="0" max="120" value="0">
+    </div>
+    <div class="row"><button class="btn" id="bRun" aria-pressed="false">Motor en marcha</button></div>
+    <div class="ctl">
+      <label for="rpm">Régimen (cámara lenta)</label><output id="oRpm">1.000 rpm</output>
+      <input type="range" id="rpm" min="900" max="8000" step="100" value="1000">
+    </div>
+
+    <h3>Piezas</h3>
+    <ul class="parts" id="plist"></ul>
+
+    <h3>Ficha técnica</h3>
+    <table><tbody id="spec"></tbody></table>
+    <p class="note">Modelo ilustrativo y simplificado creado con código; proporciones y tonos de pintura aproximados. Proyecto educativo sin relación con el fabricante.</p>
+  </aside>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+if(!window.THREE){$('loading').textContent='No se pudo cargar la librería 3D. Revisa la conexión y recarga.';}
+else{
+const T=THREE,V=T.Vector3,TAU=Math.PI*2,PI=Math.PI;
+
+/* ---------- datos ---------- */
+const PAINTS=[['Azores (naranja)','#e2560f'],['Papaya Spark','#ff7f11'],['Aztec Gold','#b8862f'],['Memphis Red','#9b1b20'],['Belize Blue','#1e4f9e'],['Napier Green','#1c4a38'],['Lantana Purple','#56286a'],['Storm Grey','#5b6168'],['Silica White','#e7e7e2'],['Onyx Black','#121315']];
+const CALS=[['Naranja','#ff6a00'],['Negro','#151515'],['Plata','#b9bec4'],['Rojo','#c8102e'],['Amarillo','#f2c200'],['Azul','#1f5fbf']];
+const RIMS=[['Plata','#c4c8cc',.25],['Negro brillo','#141517',.2],['Grafito','#4a4e55',.35],['Oro','#b08d48',.3]];
+const SPEC=[['Motor','M840T 4.0 V8 biturbo'],['Potencia','720 CV a 7.500 rpm'],['Par máximo','770 Nm a 5.500 rpm'],['0–100 km/h','2,9 s'],['0–200 km/h','7,8 s'],['Velocidad máx.','341 km/h'],['Peso en seco','1.283 kg'],['Caja','SSG 7 vel. doble embrague'],['Tracción','Trasera'],['Chasis','Monocage II carbono'],['Largo / ancho','4.543 / 1.930 mm'],['Alto / batalla','1.196 / 2.670 mm'],['Depósito','72 L'],['Maleteros','150 L + 210 L']];
+const PARTS=[
+['carroceria','Carrocería «shrink-wrapped»','Exterior','full',[1.2,.72,.93],'Paneles de aluminio y materiales compuestos tensados sobre la mecánica, como una piel. La forma se inspira en un tiburón blanco: casi no hay tomas añadidas, la propia superficie guía el aire hacia radiadores y motor.',['Largo 4.543 mm','Ancho 1.930 mm','Alto 1.196 mm','Batalla 2.670 mm']],
+['cabina','Cabina en forma de lágrima','Exterior','full',[-.3,1.2,0],'Burbuja acristalada inspirada en la cabina de un caza. Los pilares traseros son de cristal y los delanteros muy finos gracias al Monocage II: visibilidad excepcional para un coche de motor central.',['Pilares C acristalados','Techo integrado en la estructura']],
+['puertas','Puertas diédricas de doble piel','Exterior · móvil','full',[.15,.62,.97],'Giran en la base del pilar A hacia arriba y hacia fuera, y se recortan en el techo para entrar y salir mejor. Entre la piel exterior y la interior hay un conducto: el aire que entra por la hendidura de la puerta viaja por dentro hasta los radiadores laterales.',['Bisagra en pilar A','Conducto de aire interno','Botón «Puertas»']],
+['capo','Capó delantero','Exterior · móvil','full',[1.85,.7,0],'Con bisagra junto al parabrisas. Debajo no hay motor sino el maletero delantero.',['Bisagra trasera','Botón «Capó»']],
+['maletero','Maletero delantero','Interior','bare',[1.75,.45,0],'Hueco de carga bajo el capó. Hay un segundo espacio detrás de los asientos, bajo la cúpula de cristal.',['150 L delante','≈210 L tras los asientos']],
+['faros','Faros «cuenca de ojo»','Exterior','full',[2.02,.56,.72],'Cada grupo LED va dentro de un hueco oscuro que esconde tomas de aire: alimentan los radiadores de baja temperatura y canalizan aire a través del frontal. La firma luminosa LED dibuja una ceja.',['LED','Toma de aire integrada']],
+['aleron','Alerón activo / aerofreno','Aerodinámica · móvil','full',[-2.05,1.0,0],'Integrado en la zaga. Se eleva y cambia de ángulo según velocidad, modo y frenada. En frenadas fuertes se pone casi vertical como aerofreno: más resistencia y más carga atrás, el coche frena más estable.',['Plegado / elevado / aerofreno','Hasta +50% de carga vs. 650S']],
+['tomas','Tomas laterales','Aerodinámica','full',[-.75,.58,.95],'Reciben el aire guiado por las puertas de doble piel y lo llevan a los dos radiadores principales, situados delante de las ruedas traseras.',['Alimentan los radiadores']],
+['pilotos','Pilotos traseros LED','Exterior','full',[-2.28,.8,.62],'Tiras LED muy finas. Casi toda la zaga es rejilla abierta: deja salir el calor del motor y del escape.',['LED','Zaga abierta con rejilla']],
+['difusor','Difusor trasero','Aerodinámica','full',[-2.15,.16,.3],'Aletas verticales que aceleran el aire bajo el coche y crean succión: carga aerodinámica sin apenas resistencia. Trabaja con el fondo plano y el alerón.',['Fondo plano','Aletas verticales']],
+['splitter','Splitter delantero','Aerodinámica','full',[2.2,.12,.5],'Lámina baja que separa el aire que pasa por encima y por debajo del coche y genera carga en el eje delantero.',['Fibra de carbono']],
+['retrovisores','Retrovisores','Exterior','full',[.7,.88,1.02],'Montados en la puerta, con un brazo fino para no ensuciar el flujo de aire hacia las tomas laterales.',['Se abren con la puerta']],
+['monocage','Monocage II (fibra de carbono)','Chasis','chassis',[.25,1.1,.52],'Célula de carbono de una sola pieza que incluye suelo, pilares y marco del techo. Es la columna vertebral: rígida, ligera y protege a los ocupantes. Permite pilares finos y puertas que cortan el techo.',['Fibra de carbono','Techo incluido en la estructura']],
+['subchasis','Subchasis delantero y trasero','Chasis','chassis',[1.65,.28,.42],'Estructuras de aluminio atornilladas al monocasco. Delante absorben impactos y llevan la suspensión; detrás sostienen motor, caja de cambios y suspensión trasera.',['Aluminio','Zonas de deformación']],
+['motor','Motor M840T 4.0 V8 biturbo','Motor','engine',[-.95,.62,0],'V8 a 90° de 3.994 cc en posición central-trasera longitudinal, con cigüeñal plano y cárter seco (permite montarlo muy bajo). En torno al 41% de sus piezas son nuevas respecto al motor anterior.',['720 CV a 7.500 rpm','770 Nm a 5.500 rpm','3.994 cc','Cárter seco']],
+['internos','Pistones, bielas y cigüeñal plano','Motor','engine',[-.95,.42,.12],'Cigüeñal plano (codos a 180°): las explosiones alternan entre bancadas, el motor es más ligero, sube más rápido de vueltas y suena más agudo. Activa «Motor en marcha» para verlo moverse a cámara lenta.',['8 cilindros','Cigüeñal plano 180°']],
+['turbos','Turbocompresores twin-scroll','Motor','engine',[-1.0,.24,.42],'Uno por bancada, de baja inercia y doble entrada, con wastegate de control electrónico: responden antes y soplan más presión.',['2 turbos','Wastegate electrónica']],
+['intercoolers','Intercoolers','Motor','engine',[-1.32,.55,.44],'Enfrían el aire comprimido por los turbos antes de entrar al colector. Aire más frío = más denso = más potencia y menos riesgo de detonación.',['Uno por turbo']],
+['escape','Sistema de escape','Motor','engine',[-2.05,.5,.2],'Colectores hasta los turbos, silenciador trasero y dos salidas altas en el centro de la zaga.',['Acero inoxidable','2 salidas']],
+['caja','Caja SSG de 7 velocidades','Transmisión','engine',[-1.55,.42,0],'Doble embrague: mientras una marcha va engranada, la siguiente ya está preseleccionada, así el cambio es casi instantáneo. Incluye el diferencial trasero.',['7 marchas','Doble embrague','Tracción trasera']],
+['semiejes','Semiejes traseros','Transmisión','bare',[-1.4,.32,.45],'Llevan el par desde el diferencial a las ruedas traseras, con juntas homocinéticas en cada extremo.',['Juntas homocinéticas']],
+['radiadores','Radiadores laterales','Refrigeración','bare',[-.8,.47,.76],'Los dos radiadores principales del motor, inclinados en los costados delante de las ruedas traseras. Reciben el aire de las puertas y las tomas laterales.',['2 radiadores','Con electroventiladores']],
+['deposito','Depósito de combustible','Motor','bare',[-.47,.58,0],'Entre el habitáculo y el motor, en el centro del coche: al vaciarse apenas cambia el equilibrio de pesos.',['72 L']],
+['suspension','Suspensión de doble horquilla','Chasis','chassis',[1.27,.58,.62],'Brazo superior e inferior de aluminio en las cuatro ruedas. Mantienen el neumático plano sobre el asfalto cuando la suspensión trabaja.',['4 ruedas','Brazos de aluminio']],
+['pcc','Proactive Chassis Control II','Chasis','chassis',[.2,.15,.1],'Los amortiguadores se conectan entre sí por circuitos hidráulicos (tubos azules) en lugar de barras estabilizadoras. Sensores y válvulas ajustan la rigidez en milisegundos: confort en carretera y poco balanceo en circuito.',['Sin barras estabilizadoras','Amortiguación interconectada']],
+['frenos','Frenos carbono-cerámicos','Frenos','bare',[1.27,.36,.72],'Discos de carbono-cerámica: aguantan temperaturas extremas y pesan mucho menos que el acero. Pinzas monobloque; cambia su color en el panel.',['Disco del. 390 mm','Disco tras. 380 mm']],
+['ruedas','Llantas y neumáticos','Ruedas','full',[-1.4,.36,.97],'Llantas forjadas escalonadas: más pequeñas delante y más grandes y anchas detrás, donde va la tracción.',['Del. 245/35 R19','Tras. 305/30 R20']],
+['direccion','Dirección electrohidráulica','Chasis','chassis',[1.15,.26,.25],'Asistencia hidráulica con bomba eléctrica, elegida por el tacto que transmite. Usa el control «Dirección» para girar ruedas y volante.',['Cremallera','Asistencia hidráulica']],
+['asientos','Asientos tipo baquet','Interior','bare',[-.05,.62,.31],'Carcasa ligera, posición muy baja y cerca del centro del coche para sentir mejor sus reacciones.',['2 plazas']],
+['volante','Volante sin botones','Interior','bare',[.44,.68,-.31],'Solo levas de cambio detrás del aro: nada distrae de conducir. Gira con el control de dirección.',['Levas de cambio']],
+['pantalla','Pantalla del conductor plegable','Interior · móvil','bare',[.6,.84,-.31],'En modo Track el cuadro de instrumentos se pliega y queda una barra fina con lo esencial (revoluciones y marcha). Pruébalo con «Pantalla plegable».',['Modo Track','Botón «Pantalla plegable»']],
+['consola','Consola central','Interior','bare',[.45,.55,0],'Pantalla táctil vertical para infoentretenimiento y ajustes, con los mandos de modo de conducción y de manejo justo debajo.',['Pantalla táctil 8"']]
+].map((p,i)=>({k:p[0],n:p[1],c:p[2],mode:p[3],a:new V(...p[4]),d:p[5],s:p[6],i:i+1,meshes:[]}));
+const PK={};PARTS.forEach(p=>PK[p.k]=p);
+
+/* ---------- escena ---------- */
+const stage=$('stage'),cv=$('c');
+const R=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.outputEncoding=T.sRGBEncoding;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
+R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+const S=new T.Scene();
+const cam=new T.PerspectiveCamera(34,1,.05,100);cam.position.set(5.4,2.2,4.6);
+const ctl=new T.OrbitControls(cam,cv);ctl.target.set(0,.48,0);ctl.enableDamping=true;ctl.minDistance=1.2;ctl.maxDistance=12;ctl.maxPolarAngle=PI*.495;
+
+const pm=new T.PMREMGenerator(R),es=new T.Scene();
+es.add(new T.Mesh(new T.BoxGeometry(30,30,30),new T.MeshBasicMaterial({color:0x1d2024,side:T.BackSide})));
+[[10,4,0,12,0,7],[14,1.2,0,3.5,-10,3],[14,1.2,0,3.5,10,3],[1.4,6,12,4,0,2.5],[1.4,6,-12,4,0,2]].forEach(([w,h,x,y,z,i])=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(i,i,i),side:T.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);es.add(m);});
+S.environment=pm.fromScene(es,.03).texture;
+S.add(new T.HemisphereLight(0xdfe8ff,0x202020,.35));
+const sun=new T.DirectionalLight(0xffffff,1.6);sun.position.set(4,8,3);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-4,right:4,top:4,bottom:-4,near:1,far:20});sun.shadow.bias=-.0004;S.add(sun);
+const fill=new T.DirectionalLight(0xbcd0ff,.45);fill.position.set(-5,3,-4);S.add(fill);
+
+function cnv(w,h,f,srgb=true){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);if(srgb)t.encoding=T.sRGBEncoding;t.anisotropy=4;return t;}
+const floorTex=cnv(256,256,(g,w)=>{const r=g.createRadialGradient(w/2,w/2,0,w/2,w/2,w/2);r.addColorStop(0,'#3b3f46');r.addColorStop(.45,'#1d2025');r.addColorStop(1,'rgba(12,14,17,0)');g.fillStyle=r;g.fillRect(0,0,w,w);});
+const floor=new T.Mesh(new T.CircleGeometry(9,64),new T.MeshStandardMaterial({map:floorTex,transparent:true,roughness:.85}));floor.rotation.x=-PI/2;floor.receiveShadow=true;S.add(floor);
+
+const carbonTex=cnv(64,64,g=>{for(let i=0;i<8;i++)for(let j=0;j<8;j++){const k=((i+(j>>1))>>1)%2,gr=g.createLinearGradient(i*8,j*8,i*8+(k?8:0),j*8+(k?0:8));gr.addColorStop(0,'#17191c');gr.addColorStop(.5,'#3d424a');gr.addColorStop(1,'#141618');g.fillStyle=gr;g.fillRect(i*8,j*8,8,8);}});
+carbonTex.wrapS=carbonTex.wrapT=T.RepeatWrapping;carbonTex.repeat.set(5,5);
+const meshTex=cnv(128,128,(g,w)=>{g.strokeStyle='#6b717a';g.lineWidth=4;for(let i=-w;i<2*w;i+=16){g.beginPath();g.moveTo(i,0);g.lineTo(i+w,w);g.stroke();g.beginPath();g.moveTo(i+w,0);g.lineTo(i,w);g.stroke();}});
+meshTex.wrapS=meshTex.wrapT=T.RepeatWrapping;meshTex.repeat.set(9,3);
+const radTex=cnv(128,128,(g,w)=>{g.fillStyle='#202327';g.fillRect(0,0,w,w);g.strokeStyle='#5d636b';g.lineWidth=1;for(let i=0;i<w;i+=4){g.beginPath();g.moveTo(i,0);g.lineTo(i,w);g.stroke();}g.fillStyle='#8c939c';for(let j=0;j<w;j+=16)g.fillRect(0,j,w,2);});
+const discTex=cnv(256,256,(g,w)=>{g.fillStyle='#4b4d52';g.fillRect(0,0,w,w);g.strokeStyle='#5f6268';for(let r=60;r<128;r+=6){g.beginPath();g.arc(128,128,r,0,TAU);g.stroke();}g.fillStyle='#1b1c1e';for(let k=0;k<36;k++){const a=k/36*TAU,r=78+(k%3)*14;g.beginPath();g.arc(128+Math.cos(a)*r,128+Math.sin(a)*r,4,0,TAU);g.fill();}});
+const scrTex=cnv(128,64,(g)=>{g.fillStyle='#04070b';g.fillRect(0,0,128,64);g.strokeStyle='#ff7a1a';g.lineWidth=5;g.beginPath();g.arc(64,64,44,PI,PI*1.75);g.stroke();g.fillStyle='#e8eef5';g.font='bold 22px sans-serif';g.textAlign='center';g.fillText('3',64,56);});
+
+const C=h=>new T.Color(h).convertSRGBToLinear();
+const std=(c,r,m,o={})=>new T.MeshStandardMaterial(Object.assign({color:C(c),roughness:r,metalness:m},o));
+const M={
+ paint:new T.MeshPhysicalMaterial({color:C(PAINTS[0][1]),metalness:.55,roughness:.3,clearcoat:1,clearcoatRoughness:.04,vertexColors:true}),
+ paint2:new T.MeshPhysicalMaterial({color:C(PAINTS[0][1]),metalness:.55,roughness:.3,clearcoat:1,clearcoatRoughness:.04}),
+ trim:std('#121315',.8,.1,{side:T.BackSide}),
+ glass:new T.MeshPhysicalMaterial({color:C('#0b0f15'),metalness:.2,roughness:.03,clearcoat:1,transparent:true,opacity:.78,side:T.DoubleSide,depthWrite:false}),
+ black:std('#0d0d0e',.4,.2,{side:T.DoubleSide}),matte:std('#1c1d20',.85,.05),rear:std('#18191b',.6,.2,{side:T.DoubleSide}),
+ carbon:new T.MeshStandardMaterial({map:carbonTex,roughness:.32,metalness:.35}),
+ alu:std('#b7bcc3',.33,.9),steel:std('#9ea3a8',.22,1),
+ rubber:std('#171717',.92,0,{side:T.DoubleSide}),
+ rim:std(RIMS[0][1],.25,.95,{side:T.DoubleSide}),
+ disc:new T.MeshStandardMaterial({map:discTex,roughness:.6,metalness:.4}),
+ cal:new T.MeshPhysicalMaterial({color:C(CALS[0][1]),roughness:.35,metalness:.2,clearcoat:1}),
+ red:std('#ff2222',.4,0,{emissive:C('#ff0000'),emissiveIntensity:1.6}),
+ led:std('#ffffff',.3,0,{emissive:C('#eaf3ff'),emissiveIntensity:2.2}),
+ block:std('#454a51',.5,.6),cam:std('#1f2125',.55,.3),
+ liner:std('#a9c4dd',.2,.6,{transparent:true,opacity:.22,depthWrite:false,side:T.DoubleSide}),
+ turbo:std('#8a6c4e',.45,.85),hot:std('#7d6a5c',.4,.9),
+ leather:std('#1b1b1e',.75,0),acc:std('#ff7a1a',.5,.1),
+ blue:std('#2f7bf0',.35,.4),spring:std('#d9a41c',.35,.6),
+ rad:new T.MeshStandardMaterial({map:radTex,roughness:.6,metalness:.5,side:T.DoubleSide}),
+ grille:new T.MeshStandardMaterial({map:meshTex,transparent:true,alphaTest:.3,roughness:.5,metalness:.4,side:T.DoubleSide}),
+ screen:new T.MeshStandardMaterial({map:scrTex,emissive:C('#ffffff'),emissiveMap:scrTex,emissiveIntensity:.9}),
+ tank:std('#2a2d32',.7,.3)
+};
+const GH=new T.MeshStandardMaterial({color:C('#8fc8ff'),transparent:true,opacity:.09,depthWrite:false,roughness:.2,metalness:0,side:T.DoubleSide});
+const GH2=new T.MeshStandardMaterial({color:C('#9aa3ad'),transparent:true,opacity:.1,depthWrite:false,side:T.DoubleSide});
+const HL=new T.MeshStandardMaterial({color:C('#ff8a2a'),emissive:C('#ff5a00'),emissiveIntensity:.55,roughness:.4,side:T.DoubleSide});
+
+const root=new T.Group();S.add(root);
+const all=[];
+function tag(o,grp,part){o.traverse(m=>{if(m.isMesh){m.userData.grp=grp;m.userData.part=part;m.userData.base=m.material;m.castShadow=true;all.push(m);if(PK[part])PK[part].meshes.push(m);}});return o;}
+function add(o,grp,part,par=root,p){if(p)o.position.set(...p);par.add(o);return tag(o,grp,part);}
+const box=(x,y,z,m)=>new T.Mesh(new T.BoxGeometry(x,y,z),m);
+const cyl=(r1,r2,h,m,s=20,open=false)=>new T.Mesh(new T.CylinderGeometry(r1,r2,h,s,1,open),m);
+function rod(a,b,r,m,s=10){a=new V(...a);b=new V(...b);const d=b.clone().sub(a),L=d.length(),o=cyl(r,r,L,m,s);o.position.copy(a).addScaledVector(d,.5);o.quaternion.setFromUnitVectors(new V(0,1,0),d.normalize());return o;}
+function pipe(pts,r,m){return new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p=>new V(...p))),48,r,10,false),m);}
+
+/* ---------- carrocería (loft paramétrico) ---------- */
+function cr(K,x,ix){const n=K.length;if(x<=K[0][0])return K[0][ix];if(x>=K[n-1][0])return K[n-1][ix];let i=0;while(K[i+1][0]<x)i++;
+ const p0=K[Math.max(i-1,0)][ix],p1=K[i][ix],p2=K[i+1][ix],p3=K[Math.min(i+2,n-1)][ix],t=(x-K[i][0])/(K[i+1][0]-K[i][0]),t2=t*t,t3=t2*t;
+ return .5*(2*p1+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t2+(-p0+3*p1-3*p2+p3)*t3);}
+// x, suelo, techo, semiancho, hundimiento central
+const BK=[[-2.27,.30,.88,.84,0],[-2.15,.22,.92,.92,.02],[-1.95,.16,.95,.95,.035],[-1.6,.13,.96,.965,.04],[-1.2,.13,.95,.965,.035],[-.8,.12,.92,.962,0],[-.4,.12,.87,.955,0],[0,.12,.84,.95,0],[.4,.12,.81,.95,0],[.8,.12,.78,.955,.02],[1.1,.12,.79,.96,.08],[1.4,.12,.79,.962,.12],[1.7,.12,.73,.955,.11],[1.95,.13,.63,.93,.07],[2.12,.14,.52,.87,.04],[2.22,.15,.43,.78,.015],[2.27,.17,.36,.66,0]];
+const AX=[[1.27,.327,.355],[-1.40,.345,.385]];
+const CK=[[-1.78,.92,.44],[-1.5,.97,.50],[-1.2,1.03,.54],[-.9,1.11,.56],[-.6,1.17,.58],[-.3,1.195,.6],[0,1.18,.62],[.3,1.1,.65],[.6,.95,.67],[1.0,.72,.68]];
+const sp=(v,e)=>Math.sign(v)*Math.pow(Math.abs(v),e);
+function P(x,t){const yb=cr(BK,x,1),yt=cr(BK,x,2),w=cr(BK,x,3),dip=Math.max(0,cr(BK,x,4)),s=Math.sin(t),c=Math.cos(t),mid=(yb+yt)/2,H=(yt-yb)/2;
+ let y=mid+H*sp(s,s>0?.55:.22),z=w*sp(c,.35)*(1-.1*Math.max(0,s)**2),dark=s<-.2;
+ if(s>0)y-=dip*(1-(z/w)**2);
+ if(Math.abs(z)>.56)for(const a of AX){const dx=x-a[0];if(Math.abs(dx)<a[2]){const ya=a[1]+Math.sqrt(a[2]*a[2]-dx*dx);if(y<ya){y=ya;if(Math.abs(z)<.93*w)dark=true;}}}
+ return{y,z,dark};}
+function PC(x,t){const yt=cr(CK,x,1),w=cr(CK,x,2),yb=.58,s=Math.sin(t),c=Math.cos(t),mid=(yb+yt)/2,H=(yt-yb)/2;
+ return{y:mid+H*sp(s,s>0?.7:.3),z:w*sp(c,.32)*(1-.25*Math.max(0,s)**2),dark:false};}
+function loft(F,xs,NJ,pieces){const NX=xs.length,pos=new Float32Array(NX*NJ*3),col=new Float32Array(NX*NJ*3);
+ for(let i=0;i<NX;i++)for(let j=0;j<NJ;j++){const p=F(xs[i],j/NJ*TAU),k=(i*NJ+j)*3;pos[k]=xs[i];pos[k+1]=p.y;pos[k+2]=p.z;col[k]=col[k+1]=col[k+2]=p.dark?.06:1;}
+ const pa=new T.BufferAttribute(pos,3),ca=new T.BufferAttribute(col,3),idx=[],L=pieces.map(()=>[]);
+ for(let i=0;i<NX-1;i++)for(let j=0;j<NJ;j++){const a=i*NJ+j,b=i*NJ+(j+1)%NJ,c=a+NJ,d=b+NJ;idx.push(a,c,b,b,c,d);
+  const xc=(xs[i]+xs[i+1])/2,tc=(j+.5)/NJ*TAU,pi=pieces.findIndex(f=>f(xc,tc));L[pi].push(a,c,b,b,c,d);}
+ const g0=new T.BufferGeometry();g0.setAttribute('position',pa);g0.setIndex(idx);g0.computeVertexNormals();const na=g0.getAttribute('normal');
+ return L.map(l=>{const g=new T.BufferGeometry();g.setAttribute('position',pa);g.setAttribute('normal',na);g.setAttribute('color',ca);g.setIndex(l);return g;});}
+function cap(F,x,NJ){const pts=[];for(let j=0;j<NJ;j++){const p=F(x,j/NJ*TAU);pts.push(new V(x,p.y,p.z));}const c=pts.reduce((a,b)=>a.add(b),new V()).multiplyScalar(1/NJ),arr=[];
+ for(let j=0;j<NJ;j++)arr.push(c,pts[j],pts[(j+1)%NJ]);const g=new T.BufferGeometry().setFromPoints(arr);g.computeVertexNormals();return g;}
+const inR=(t,lo,hi)=>((t-lo)%TAU+TAU)%TAU<=hi-lo;
+const xs=[];for(let x=-2.27;x<=2.2701;x+=.025)xs.push(+x.toFixed(4));
+const NJ=120;
+const pCock=(x,t)=>x>-.72&&x<.95&&Math.sin(t)>0&&Math.abs(P(x,t).z)<cr(CK,x,2)-.03;
+const pDR=(x,t)=>x>-.42&&x<.78&&inR(t,-.4,1.05),pDL=(x,t)=>x>-.42&&x<.78&&inR(t,PI-1.05,PI+.4);
+const pHood=(x,t)=>x>1.42&&x<2.12&&inR(t,PI/2-.85,PI/2+.85);
+const [,gDR,gDL,gHood,gBody]=loft(P,xs,NJ,[pCock,pDR,pDL,pHood,()=>true]);
+function skin(g,par,part,pos){const a=new T.Mesh(g,M.paint),b=new T.Mesh(g,M.trim);[a,b].forEach(m=>{if(pos)m.position.copy(pos);par.add(m);});tag(a,'body',part);tag(b,'body',part);b.castShadow=false;}
+skin(gBody,root,'carroceria');
+M.paint2.side=T.DoubleSide;add(new T.Mesh(cap(P,2.27,NJ),M.paint2),'body','carroceria');
+add(new T.Mesh(cap(P,-2.27,NJ),M.rear),'body','pilotos');
+
+// cúpula
+const cx=[];for(let x=-1.78;x<=1.0001;x+=.025)cx.push(+x.toFixed(4));
+const pLow=(x,t)=>Math.sin(t)<-.05,pRoof=(x,t)=>x>-1.0&&x<.42&&Math.sin(t)>0&&Math.abs(PC(x,t).z)<.36;
+const pGR=(x,t)=>x>-.38&&x<.74&&inR(t,-1.3,1.12),pGL=(x,t)=>x>-.38&&x<.74&&inR(t,PI-1.12,PI+1.3);
+const [,gRoof,gGR,gGL,gGlass]=loft(PC,cx,96,[pLow,pRoof,pGR,pGL,()=>true]);
+add(new T.Mesh(gRoof,M.paint),'body','cabina');add(new T.Mesh(gGlass,M.glass),'glass','cabina');
+add(new T.Mesh(cap(PC,-1.78,96),M.glass),'glass','cabina');
+
+/* superficie: punto y base local para pegar detalles */
+const surf=(x,t)=>{const p=P(x,t);return new V(x,p.y,p.z);};
+function frame(x,t){const e=.004,u=surf(x+e,t).sub(surf(x-e,t)).normalize(),tt=surf(x,t+e).sub(surf(x,t-e)),n=u.clone().cross(tt).normalize(),v=n.clone().cross(u);return{p:surf(x,t),u,v,n};}
+function stick(m,x,t,off=0,par=root,origin){const f=frame(x,t);m.position.copy(f.p).addScaledVector(f.n,off);if(origin)m.position.sub(origin);m.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(f.u,f.v,f.n));par.add(m);return m;}
+const ell=(a,b,c,m)=>{const o=new T.Mesh(new T.SphereGeometry(1,32,16),m);o.scale.set(a,b,c);return o;};
+
+// puertas diédricas
+const doors=[];
+[[1,gDR,gGR],[-1,gDL,gGL]].forEach(([s,gd,gg])=>{const h=new V(.80,.72,s*.86),pv=new T.Group();pv.position.copy(h);root.add(pv);
+ skin(gd,pv,'puertas',h.clone().negate());const gl=new T.Mesh(gg,M.glass);gl.position.copy(h).negate();pv.add(gl);tag(gl,'glass','puertas');
+ tag(stick(ell(.36,.028,.012,M.black),.12,s>0?-.02:PI+.02,.004,pv,h),'body','puertas');
+ const mir=new T.Group();mir.add(rod([.72,.72,s*.9],[.70,.79,s*.99],.012,M.black));const hs=ell(.055,.045,.1,M.paint2);hs.position.set(.68,.81,s*1.03);mir.add(hs);
+ const gm=ell(.005,.035,.08,std('#c9d2db',.05,1));gm.position.set(.63,.81,s*1.03);mir.add(gm);mir.position.copy(h).negate();pv.add(mir);tag(mir,'body','retrovisores');
+ doors.push({pv,s});});
+// capó
+const hingeH=new V(1.42,surf(1.42,PI/2).y,0),hood=new T.Group();hood.position.copy(hingeH);root.add(hood);skin(gHood,hood,'capo',hingeH.clone().negate());
+
+// faros, tomas, pilotos, rejilla, escape, aero
+[1,-1].forEach(s=>{const tH=s>0?.62:PI-.62,tI=s>0?.22:PI-.22;
+ tag(stick(ell(.18,.075,.03,M.black),2.0,tH,0),'body','faros');
+ const l1=stick(box(.2,.012,.012,M.led),2.0,tH+.03*s,.018);tag(l1,'body','faros');
+ tag(stick(ell(.05,.035,.012,M.led),2.05,tH-.05*s,.02),'body','faros');
+ tag(stick(ell(.3,.13,.045,M.black),-.74,tI,0),'body','tomas');
+ tag(stick(new T.Mesh(new T.PlaneGeometry(.42,.16),M.rad),-.74,tI,-.02),'body','tomas');
+ add(box(.012,.022,.36,M.red),'body','pilotos',root,[-2.278,.8,s*.63]);
+ add(box(.012,.12,.02,M.red),'body','pilotos',root,[-2.278,.73,s*.81]);
+ const tip=cyl(.048,.05,.14,M.steel,24,true);tip.rotation.z=PI/2;add(tip,'body','escape',root,[-2.27,.62,s*.13]);
+ const tipIn=cyl(.04,.04,.02,M.black,24);tipIn.rotation.z=PI/2;add(tipIn,'body','escape',root,[-2.24,.62,s*.13]);});
+const gr=new T.Mesh(new T.PlaneGeometry(1.4,.36),M.grille);gr.rotation.y=-PI/2;add(gr,'body','pilotos',root,[-2.276,.56,0]);
+add(box(.35,.022,1.72,M.carbon),'body','splitter',root,[2.12,.115,0]);
+add(box(.02,.11,1.06,M.black),'body','splitter',root,[2.275,.25,0]);
+add(box(.45,.05,1.3,M.black),'body','difusor',root,[-2.05,.16,0]);
+for(let k=-2;k<=2;k++){const f=box(.42,.12,.012,M.black);f.rotation.z=-.18;add(f,'body','difusor',root,[-2.08,.2,k*.24]);}
+// alerón activo
+const wingLift=new T.Group();wingLift.position.set(-1.9,.915,0);root.add(wingLift);
+const wingPiv=new T.Group();wingLift.add(wingPiv);
+add(box(.34,.022,1.46,M.paint2),'body','aleron',wingPiv,[-.17,0,0]);
+add(box(.3,.006,1.4,M.carbon),'body','aleron',wingPiv,[-.17,-.014,0]);
+[.42,-.42].forEach(z=>add(box(.05,.24,.03,M.black),'body','aleron',wingLift,[-.12,-.12,z]));
+
+/* ---------- ruedas, frenos ---------- */
+const corners=[];
+function wheel(r,rimR,wd,rd){const g=new T.Group(),hw=wd/2;
+ const pr=[[rimR+.006,-hw*.92],[r-.03,-hw],[r-.008,-hw*.86],[r,-hw*.55],[r,hw*.55],[r-.008,hw*.86],[r-.03,hw],[rimR+.006,hw*.92]].map(([a,b])=>new T.Vector2(a,b));
+ const ty=new T.Mesh(new T.LatheGeometry(pr,64),M.rubber);ty.rotation.x=PI/2;g.add(ty);tag(ty,'run','ruedas');
+ const bar=cyl(rimR,rimR,wd*.9,M.rim,48,true);bar.rotation.x=PI/2;g.add(bar);tag(bar,'run','ruedas');
+ const lip=new T.Mesh(new T.TorusGeometry(rimR,.012,8,64),M.rim);lip.position.z=hw*.84;g.add(lip);tag(lip,'run','ruedas');
+ const hub=cyl(.06,.07,.06,M.rim,24);hub.rotation.x=PI/2;hub.position.z=hw*.62;g.add(hub);tag(hub,'run','ruedas');
+ const nut=cyl(.022,.022,.03,M.black,6);nut.rotation.x=PI/2;nut.position.z=hw*.68;g.add(nut);tag(nut,'run','ruedas');
+ for(let k=0;k<10;k++){const a=Math.floor(k/2)*TAU/5+(k%2?.11:-.11),L=rimR-.06,sp_=box(L,.024,.03,M.rim);
+  sp_.position.set(Math.cos(a)*(.06+L/2),Math.sin(a)*(.06+L/2),hw*.62-.03*(1-(k%2)*0));sp_.rotation.z=a;sp_.rotation.y=.12;g.add(sp_);tag(sp_,'run','ruedas');}
+ const disc=cyl(rd,rd,.032,M.disc,48);disc.rotation.x=PI/2;disc.position.z=-hw*.1;g.add(disc);tag(disc,'run','frenos');
+ const hat=cyl(.1,.1,.05,M.alu,32);hat.rotation.x=PI/2;hat.position.z=hw*.12;g.add(hat);tag(hat,'run','frenos');
+ return g;}
+function caliper(rd,hw){const s=new T.Shape(),a0=-.48,a1=.48,ro=rd+.028,ri=rd-.065;s.absarc(0,0,ro,a0,a1,false);s.absarc(0,0,ri,a1,a0,true);
+ const g=new T.ExtrudeGeometry(s,{depth:.085,bevelEnabled:true,bevelSize:.008,bevelThickness:.008,bevelSegments:2,curveSegments:16});g.translate(0,0,-.0425-hw*.1);return new T.Mesh(g,M.cal);}
+[[1.27,.327,.2413,.245,.195,.83,true],[-1.40,.345,.254,.305,.19,.80,false]].forEach(([x,r,rr,wd,rd,tz,front])=>[1,-1].forEach(s=>{
+ const cg=new T.Group();cg.position.set(x,r,s*tz);if(s<0)cg.scale.z=-1;root.add(cg);
+ const st=new T.Group();cg.add(st);const spn=wheel(r,rr,wd,rd);st.add(spn);
+ const cl=caliper(rd,wd/2);cl.rotation.z=PI*.82;st.add(cl);tag(cl,'run','frenos');
+ const up=box(.08,.3,.06,M.alu);up.position.set(0,0,-wd/2-.06);st.add(up);tag(up,'run','suspension');
+ corners.push({st,spn,front,s,r});
+ // suspensión doble horquilla
+ const zu=s*(tz-wd/2-.06),zi=s*.42;
+ [[x+.2],[x-.2]].forEach(([xi])=>{add(rod([xi,.17,zi],[x,r-.13,zu],.014,M.alu),'chassis','suspension');add(rod([xi*0.6+x*.4,r+.19,s*.48],[x,r+.15,zu],.012,M.alu),'chassis','suspension');});
+ const db=[x-.06,r-.09,s*(tz-wd/2-.11)],dt=[x-.08,r+.36,s*.5];add(rod(db,dt,.022,M.steel),'chassis','pcc');
+ const dv=new V(...dt).sub(new V(...db)),Ld=dv.length();class Hx extends T.Curve{getPoint(u,o=new V()){return o.set(.04*Math.cos(u*TAU*7),u*Ld*.6+Ld*.2,.04*Math.sin(u*TAU*7));}}
+ const spr=new T.Mesh(new T.TubeGeometry(new Hx(),160,.007,6,false),M.spring);spr.position.set(...db);spr.quaternion.setFromUnitVectors(new V(0,1,0),dv.normalize());add(spr,'chassis','suspension');
+ corners[corners.length-1].dt=dt;}));
+// líneas hidráulicas PCC II (cruzadas)
+const D=corners.map(c=>c.dt);
+add(pipe([D[0],[1.0,.14,.3],[.2,.13,.12],[-.8,.14,-.25],D[3]],.011,M.blue),'chassis','pcc');
+add(pipe([D[1],[1.0,.14,-.3],[.2,.13,-.12],[-.8,.14,.25],D[2]],.011,M.blue),'chassis','pcc');
+[[.2,.16,.25],[.2,.16,-.25]].forEach(p=>{const a=cyl(.04,.04,.18,M.blue,16);a.rotation.z=PI/2;add(a,'chassis','pcc',root,p);});
+
+/* ---------- chasis ---------- */
+add(box(1.62,.04,1.36,M.carbon),'chassis','monocage',root,[.18,.12,0]);
+[1,-1].forEach(s=>{add(box(1.62,.3,.12,M.carbon),'chassis','monocage',root,[.18,.28,s*.66]);
+ add(rod([.9,.7,s*.62],[.22,1.02,s*.44],.028,M.carbon),'chassis','monocage');add(rod([.22,1.02,s*.44],[-.56,1.07,s*.42],.028,M.carbon),'chassis','monocage');
+ add(rod([-.56,1.07,s*.42],[-.62,.5,s*.66],.03,M.carbon),'chassis','monocage');add(rod([.9,.7,s*.62],[.98,.32,s*.62],.03,M.carbon),'chassis','monocage');
+ add(box(1.12,.07,.06,M.alu),'chassis','subchasis',root,[1.55,.26,s*.42]);add(box(.9,.05,.05,M.alu),'chassis','subchasis',root,[1.45,.5,s*.46]);
+ add(rod([2.05,.26,s*.42],[1.9,.5,s*.46],.018,M.alu),'chassis','subchasis');
+ add(box(1.55,.08,.07,M.alu),'chassis','subchasis',root,[-1.4,.3,s*.42]);add(box(1.5,.06,.06,M.alu),'chassis','subchasis',root,[-1.38,.66,s*.48]);
+ add(rod([-.65,.3,s*.42],[-1.0,.66,s*.48],.018,M.alu),'chassis','subchasis');add(rod([-2.1,.3,s*.42],[-2.1,.66,s*.48],.018,M.alu),'chassis','subchasis');});
+[[.22,1.02,.44],[-.56,1.07,.42],[.9,.7,.62]].forEach(([x,y,z])=>add(rod([x,y,-z],[x,y,z],.026,M.carbon),'chassis','monocage'));
+add(box(.06,.5,1.36,M.carbon),'chassis','monocage',root,[1.0,.36,0]);add(box(.06,.6,1.36,M.carbon),'chassis','monocage',root,[-.62,.42,0]);
+add(box(1.4,.15,.22,M.carbon),'chassis','monocage',root,[.25,.2,0]);
+add(box(.08,.1,1.15,M.alu),'chassis','subchasis',root,[2.13,.26,0]);add(box(.08,.1,1.1,M.alu),'chassis','subchasis',root,[-2.15,.34,0]);
+add(rod([1.15,.24,-.5],[1.15,.24,.5],.022,M.alu),'chassis','direccion');
+add(rod([1.0,.32,-.31],[.5,.62,-.31],.016,M.steel),'chassis','direccion');
+add(box(.42,.2,.8,M.matte),'interior','maletero',root,[1.72,.34,0]);
+
+/* ---------- interior ---------- */
+[.31,-.31].forEach(z=>{const sg=new T.Group();sg.position.set(0,0,z);root.add(sg);
+ add(box(.46,.07,.4,M.leather),'interior','asientos',sg,[.08,.2,0]);
+ const bk=box(.08,.62,.4,M.leather);bk.rotation.z=.28;add(bk,'interior','asientos',sg,[-.2,.5,0]);
+ [-1,1].forEach(q=>{const bo=box(.4,.08,.05,M.leather);add(bo,'interior','asientos',sg,[.06,.25,q*.2]);const bb=box(.07,.5,.05,M.leather);bb.rotation.z=.28;add(bb,'interior','asientos',sg,[-.18,.52,q*.2]);});
+ const st=box(.012,.55,.03,M.acc);st.rotation.z=.28;add(st,'interior','asientos',sg,[-.155,.5,0]);});
+add(box(.25,.12,1.36,M.matte),'interior','consola',root,[.68,.64,0]);
+add(box(.55,.2,.22,M.matte),'interior','consola',root,[.28,.32,0]);
+const cs=box(.015,.2,.13,M.screen);cs.rotation.z=-.35;add(cs,'interior','consola',root,[.52,.62,0]);
+const sw=new T.Group();sw.position.set(.44,.66,-.31);sw.rotation.z=-.32;root.add(sw);
+const swIn=new T.Group();sw.add(swIn);
+const rim=new T.Mesh(new T.TorusGeometry(.17,.022,10,40),M.leather);rim.rotation.y=PI/2;swIn.add(rim);
+[[0,-.08],[PI*.5,-.0],[-PI*.5,0]].forEach(([a])=>{const s_=box(.02,.16,.03,M.carbon);s_.rotation.x=a;s_.position.set(0,-Math.cos(a)*.08,Math.sin(a)*.08);swIn.add(s_);});
+const hb=cyl(.05,.05,.05,M.carbon,20);hb.rotation.z=PI/2;swIn.add(hb);
+const tm=box(.012,.025,.02,M.acc);tm.position.set(0,.17,0);swIn.add(tm);
+[1,-1].forEach(q=>{const pd=box(.015,.12,.05,M.carbon);pd.position.set(.03,.02,q*.13);sw.add(pd);});
+tag(sw,'interior','volante');
+const dispPiv=new T.Group();dispPiv.position.set(.6,.72,-.31);root.add(dispPiv);
+const dsp=box(.012,.12,.28,M.screen);dsp.position.set(0,.06,0);dsp.rotation.z=-.15;dispPiv.add(dsp);tag(dsp,'interior','pantalla');
+
+/* ---------- motor M840T ---------- */
+const EX=-.95,CY=.3,RC=.037,LR=.15,XI=[-.16,-.053,.053,.16],PH=[0,PI,PI,0];
+const eng=new T.Group();eng.position.set(EX,0,0);root.add(eng);
+add(box(.56,.2,.32,M.block),'engine','motor',eng,[0,.24,0]);add(box(.5,.06,.3,M.block),'engine','motor',eng,[0,.11,0]);
+[[.3,.3,.06],[.31,.2,.04]].forEach(p=>{const pu=cyl(.045,.045,.03,M.steel,24);pu.rotation.z=PI/2;add(pu,'engine','motor',eng,p);});
+const crank=new T.Group();crank.position.set(0,CY,0);eng.add(crank);
+const sh=cyl(.02,.02,.6,M.steel,12);sh.rotation.z=PI/2;crank.add(sh);
+XI.forEach((x,i)=>{const p=cyl(.018,.018,.05,M.steel,10);p.rotation.z=PI/2;p.position.set(x,RC*Math.cos(PH[i]),RC*Math.sin(PH[i]));crank.add(p);
+ const cw=box(.022,.08,.06,M.steel);cw.position.set(x-.035,-.03*Math.cos(PH[i]),-.03*Math.sin(PH[i]));cw.rotation.x=PH[i];crank.add(cw);});
+tag(crank,'engine','internos');
+const pist=[];
+[1,-1].forEach(b=>{const bg=new T.Group();bg.position.set(b*.012,CY,0);bg.rotation.x=b*PI/4;eng.add(bg);
+ add(box(.5,.17,.15,M.liner),'engine','motor',bg,[0,.18,0]);
+ add(box(.5,.1,.19,M.cam),'engine','motor',bg,[0,.31,0]);
+ add(box(.46,.02,.12,M.carbon),'engine','motor',bg,[0,.365,0]);
+ XI.forEach((x,i)=>{const pi=cyl(.044,.044,.05,M.alu,24),rd_=cyl(.009,.009,1,M.steel,6);bg.add(pi);bg.add(rd_);tag(pi,'engine','internos');tag(rd_,'engine','internos');pist.push({b,i,x:x,pi,rd:rd_});
+  const pl=cyl(.012,.012,.03,M.steel,8);pl.position.set(x,.37,0);add(pl,'engine','motor',bg);});});
+add(box(.46,.07,.15,M.carbon),'engine','motor',eng,[0,.53,0]);
+const tb=cyl(.04,.04,.08,M.alu,20);tb.rotation.z=PI/2;add(tb,'engine','motor',eng,[.27,.53,0]);
+[1,-1].forEach(s=>{const tg=new T.Group();tg.position.set(-.05,.24,s*.42);eng.add(tg);
+ const t1=new T.Mesh(new T.TorusGeometry(.055,.033,12,28),M.turbo);t1.rotation.y=PI/2;t1.position.x=-.05;tg.add(t1);
+ const t2=new T.Mesh(new T.TorusGeometry(.05,.026,12,28),M.alu);t2.rotation.y=PI/2;t2.position.x=.06;tg.add(t2);
+ const cc=cyl(.03,.03,.14,M.steel,16);cc.rotation.z=PI/2;tg.add(cc);tag(tg,'engine','turbos');
+ XI.forEach(x=>add(pipe([[x,.48,s*.3],[x,.4,s*.36],[x*.5-.08,.3,s*.42],[-.1,.25,s*.42]],.014,M.hot),'engine','escape',eng));
+ add(box(.08,.22,.3,M.rad),'engine','intercoolers',eng,[-.37,.55,s*.44]);
+ add(pipe([[.03,.26,s*.42],[.05,.42,s*.5],[-.25,.6,s*.5],[-.33,.56,s*.44]],.022,M.alu),'engine','intercoolers',eng);
+ add(pipe([[-.41,.55,s*.36],[-.3,.62,s*.15],[-.15,.56,s*.05]],.025,M.alu),'engine','intercoolers',eng);
+ add(pipe([[EX-.1,.24,s*.42],[-1.4,.24,s*.38],[-1.72,.3,s*.3],[-1.9,.42,s*.2]],.03,M.hot),'engine','escape');
+ add(pipe([[-1.96,.55,s*.13],[-2.1,.6,s*.13],[-2.2,.62,s*.13]],.035,M.steel),'engine','escape');});
+add(box(.2,.22,.9,M.steel),'engine','escape',root,[-2.02,.46,0]);
+// caja de cambios + semiejes
+add(box(.6,.24,.32,M.alu),'engine','caja',root,[-1.55,.3,0]);
+const bh=cyl(.16,.13,.14,M.alu,24);bh.rotation.z=PI/2;add(bh,'engine','caja',root,[-1.25,.3,0]);
+const df=cyl(.12,.12,.36,M.alu,24);df.rotation.x=PI/2;add(df,'engine','caja',root,[-1.4,.3,0]);
+[1,-1].forEach(s=>{add(rod([-1.4,.3,s*.18],[-1.4,.345,s*.6],.022,M.steel),'run','semiejes');
+ [[.2],[.58]].forEach(([z])=>{const bt=ell(.04,.04,.04,M.black);add(bt,'run','semiejes',root,[-1.4,.3+(z-.18)*.1,s*z]);});
+ const rd=box(.42,.32,.06,M.rad);rd.rotation.y=s*.5;add(rd,'chassis','radiadores',root,[-.8,.47,s*.75]);
+ const fn=cyl(.12,.12,.04,M.black,24);fn.rotation.x=PI/2;fn.rotation.y=s*.5;add(fn,'chassis','radiadores',root,[-.86,.47,s*.7]);});
+add(box(.16,.36,1.0,M.tank),'chassis','deposito',root,[-.47,.4,0]);
+
+/* ---------- vistas ---------- */
+const MODES={full:{},xray:{body:'g',glass:'g'},bare:{body:'h',glass:'h'},engine:{body:'h',glass:'h',chassis:'g',interior:'g',run:'g'},chassis:{body:'h',glass:'h',engine:'h',interior:'h'}};
+let view='full',sel=null;
+const st_=(m)=>MODES[view][m.userData.grp]||'n';
+function apply(){for(const m of all){const s=st_(m);m.visible=s!=='h';m.material=(sel&&m.userData.part===sel.k&&s!=='h')?HL:s==='g'?(m.userData.grp==='body'||m.userData.grp==='glass'?GH:GH2):m.userData.base;}
+ document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));drawList();}
+const LV={full:['full'],xray:['bare','engine','chassis'],bare:['bare','chassis'],engine:['engine'],chassis:['chassis']};
+const partState=p=>{const ss=p.meshes.map(st_);return ss.includes('n')?'n':ss.includes('g')?'g':'h';};
+
+/* cámara animada */
+let tw=null;
+function flyTo(tgt,dist){const dir=cam.position.clone().sub(ctl.target).normalize();tw={t0:ctl.target.clone(),p0:cam.position.clone(),t1:tgt.clone(),p1:tgt.clone().addScaledVector(dir,dist),k:0};}
+const VIEWCAM={full:[new V(0,.48,0),6.6],xray:[new V(0,.5,0),6.2],bare:[new V(0,.45,0),5.8],engine:[new V(-1.2,.45,0),3.4],chassis:[new V(0,.45,0),5.8]};
+function setView(v,fly=true){view=v;apply();if(fly)flyTo(...VIEWCAM[v]);}
+$('views').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v);});
+
+/* ficha */
+function select(p,fly){sel=p;if(p&&partState(p)!=='n')view=p.mode;apply();const card=$('card');
+ if(!p){card.hidden=true;return;}card.hidden=false;$('ccat').textContent=p.i+' · '+p.c;$('cn').textContent=p.n;$('cd').textContent=p.d;$('cs').innerHTML=p.s.map(s=>'<li>'+s+'</li>').join('');
+ if(fly)flyTo(p.a,Math.max(2.2,Math.min(4,cam.position.distanceTo(ctl.target))));}
+$('cx').onclick=()=>select(null);
+
+/* lista de piezas */
+function drawList(){let last='';$('plist').innerHTML=PARTS.map(p=>{const g=p.c.split(' ·')[0];const h=g!==last?'<li class="g">'+g+'</li>':'';last=g;
+ return h+'<li><button data-k="'+p.k+'" class="'+(sel===p?'on':'')+'"><i>'+p.i+'</i>'+p.n+'</button></li>';}).join('');}
+$('plist').addEventListener('click',e=>{const b=e.target.closest('button');if(b)select(PK[b.dataset.k],true);});
+
+/* números en 3D */
+const LB=$('labels');let showLab=true;
+LB.innerHTML=PARTS.map(p=>'<button class="lb" data-k="'+p.k+'" aria-label="'+p.n+'" title="'+p.n+'">'+p.i+'</button>').join('');
+const lbs=[...LB.children];LB.addEventListener('click',e=>{const b=e.target.closest('.lb');if(b)select(PK[b.dataset.k],false);});
+function placeLabels(){const w=stage.clientWidth,h=stage.clientHeight,v=new V();
+ lbs.forEach((el,i)=>{const p=PARTS[i];if(!showLab||partState(p)!=='n'||(sel!==p&&!LV[view].includes(p.mode))){el.style.display='none';return;}v.copy(p.a).project(cam);
+  if(v.z>1){el.style.display='none';return;}el.style.display='';el.style.left=(v.x*.5+.5)*w+'px';el.style.top=(-v.y*.5+.5)*h+'px';el.classList.toggle('on',sel===p);});}
+
+/* selección por clic */
+const ray=new T.Raycaster(),mv=new T.Vector2();let down=null;
+cv.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+cv.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;const r=cv.getBoundingClientRect();
+ mv.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(mv,cam);
+ const vis=all.filter(m=>{if(st_(m)!=='n')return false;let o=m;while(o){if(!o.visible)return false;o=o.parent;}return true;});
+ const hit=ray.intersectObjects(vis,false)[0];select(hit?PK[hit.object.userData.part]:null,false);});
+
+/* controles */
+let paintHex=PAINTS[0][1],fin='metal';
+function setPaint(){const c=C(paintHex);M.paint.color.copy(c);M.paint2.color.copy(c);const F={metal:[.55,.3,1],gloss:[.05,.22,1],satin:[.35,.55,.0]}[fin];
+ [M.paint,M.paint2].forEach(m=>{m.metalness=F[0];m.roughness=F[1];m.clearcoat=F[2];});}
+function swatches(id,list,cb,cur){const el=$(id);el.innerHTML=list.map((c,i)=>'<button style="background:'+c[1]+'" aria-label="'+c[0]+'" title="'+c[0]+'" aria-pressed="'+(i===cur)+'" data-i="'+i+'"></button>').join('');
+ el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));cb(list[+b.dataset.i]);});}
+swatches('paint',PAINTS,c=>{paintHex=c[1];setPaint();$('pname').textContent=c[0];},0);$('pname').textContent=PAINTS[0][0];
+swatches('cal',CALS,c=>M.cal.color.copy(C(c[1])),0);
+$('rims').innerHTML=RIMS.map((r,i)=>'<button class="btn" data-i="'+i+'" aria-pressed="'+(i===0)+'">'+r[0]+'</button>').join('');
+$('rims').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const r=RIMS[+b.dataset.i];M.rim.color.copy(C(r[1]));M.rim.roughness=r[2];$('rims').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));});
+$('finish').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;fin=b.dataset.f;setPaint();$('finish').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));});
+const st={door:0,hood:0,wing:0,disp:0,steer:0,spd:0,run:false,rpm:1000},cur={door:0,hood:0,wing:0,disp:0,steer:0};
+const tog=(id,k)=>$(id).onclick=()=>{st[k]=st[k]?0:1;$(id).setAttribute('aria-pressed',!!st[k]);};
+tog('bDoor','door');tog('bHood','hood');tog('bDisp','disp');
+$('bLab').onclick=()=>{showLab=!showLab;$('bLab').setAttribute('aria-pressed',showLab);};
+$('bRun').onclick=()=>{st.run=!st.run;$('bRun').setAttribute('aria-pressed',st.run);};
+$('wing').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.wing=+b.dataset.w;$('wing').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));});
+$('steer').oninput=e=>{st.steer=+e.target.value;$('oSteer').textContent=st.steer+'°';};
+$('spd').oninput=e=>{st.spd=+e.target.value;$('oSpd').textContent=st.spd+' km/h';};
+$('rpm').oninput=e=>{st.rpm=+e.target.value;$('oRpm').textContent=st.rpm.toLocaleString('es-ES')+' rpm';};
+
+/* bucle */
+const WING=[[0,0],[.1,-.14],[.2,-1.0]];
+let crankA=0,last=performance.now();
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
+const ro=new ResizeObserver(resize);ro.observe(stage);
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;const k=reduce?1:Math.min(1,dt*4);
+ for(const q of ['door','hood','disp'])cur[q]+=(st[q]-cur[q])*k;cur.wing+=(st.wing-cur.wing)*k;cur.steer+=(st.steer-cur.steer)*k;
+ doors.forEach(d=>d.pv.rotation.set(0,d.s*.3*cur.door,-1.12*cur.door));
+ hood.rotation.z=.95*cur.hood;dispPiv.rotation.z=-1.35*cur.disp;
+ const wi=Math.min(2,Math.max(0,cur.wing)),a=Math.floor(Math.min(wi,1.999)),f=wi-a,w0=WING[a],w1=WING[a+1];
+ wingLift.position.y=.915+w0[0]+(w1[0]-w0[0])*f;wingPiv.rotation.z=w0[1]+(w1[1]-w0[1])*f;
+ const sa=cur.steer*PI/180;corners.forEach(c=>{if(c.front)c.st.rotation.y=sa*c.s;c.spn.rotation.z-=st.spd/3.6/c.r*dt*.25;});
+ swIn.rotation.x=-sa*7;
+ if(st.run)crankA+=st.rpm/60*TAU*dt*.02;crank.rotation.x=crankA;
+ for(const p of pist){const ph=crankA+PH[p.i],py=RC*Math.cos(ph),pz=RC*Math.sin(ph),be=p.b*PI/4,y1=py*Math.cos(be)+pz*Math.sin(be),z1=-py*Math.sin(be)+pz*Math.cos(be),yp=y1+Math.sqrt(LR*LR-z1*z1);
+  p.pi.position.set(p.x+p.b*.0,yp+.02,0);const A=new V(p.x,y1,z1),B=new V(p.x,yp,0),d=B.clone().sub(A);p.rd.position.copy(A).addScaledVector(d,.5);p.rd.scale.y=d.length();p.rd.quaternion.setFromUnitVectors(new V(0,1,0),d.normalize());}
+ if(tw){tw.k=Math.min(1,tw.k+dt*(reduce?99:1.6));const e=1-Math.pow(1-tw.k,3);ctl.target.lerpVectors(tw.t0,tw.t1,e);cam.position.lerpVectors(tw.p0,tw.p1,e);if(tw.k>=1)tw=null;}
+ ctl.update();R.render(S,cam);placeLabels();requestAnimationFrame(loop);}
+setPaint();apply();resize();$('loading').remove();requestAnimationFrame(loop);
+$('spec').innerHTML=SPEC.map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('');
+}}
+</script>
+</body>
+</html>
